@@ -109,6 +109,7 @@ export function createWorld(seed) {
     hasSpear: false,
     wolves: [],
     wolvesSpawnedTonight: 0,
+    floaters: [],
     score: 0,
     gathered: 0,
     crafted: 0,
@@ -248,6 +249,11 @@ function eat(world) {
   return false;
 }
 
+function floatText(world, x, y, text, color) {
+  world.floaters.push({ x, y, text, color, t: 1.4 });
+  if (world.floaters.length > 12) world.floaters.shift();
+}
+
 function gather(world) {
   const p = world.player;
   const node = nearestNode(world, ['tree', 'rock', 'bush', 'herb', 'fishSpot'], PLAYER.gatherRange);
@@ -257,6 +263,7 @@ function gather(world) {
   world.inv[give] += 1;
   world.gathered += 1;
   world.score += SCORE.gather;
+  floatText(world, node.x, node.y - 24, `+1 ${give}`, '#ffd23e');
   if (give === 'wood' && world.inv.wood >= 5) world.objectives.find((o) => o.id === 'wood').done = true;
   if (node.amount <= 0) {
     if (node.kind === 'fishSpot') node.regrowIn = NODE.fishSpot.respawn;
@@ -284,6 +291,7 @@ function attack(world) {
     world.wolvesDrivenOff += 1;
     world.score += SCORE.wolf;
     world.inv.meat += 2;
+    floatText(world, wolf.x, wolf.y - 26, '+2 meat', '#e8a33d');
     say(world, 'Wolf driven off — +2 meat.');
   }
   return true;
@@ -430,6 +438,12 @@ export function stepWorld(world, input, dt) {
   if (p.swing > 0) p.swing -= dt;
   if (p.hurtFlash > 0) p.hurtFlash -= dt;
   if (world.messageT > 0) world.messageT -= dt;
+  // Floating pickup texts rise and fade.
+  for (const f of world.floaters) {
+    f.t -= dt;
+    f.y -= 14 * dt;
+  }
+  world.floaters = world.floaters.filter((f) => f.t > 0);
 
   // Campfire flames flicker; wolves arrive after dark.
   for (const fire of world.campfires) fire.flame += dt;

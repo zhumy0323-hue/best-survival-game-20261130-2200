@@ -2,7 +2,7 @@
 // follows the castaway, a light map that darkens the night everywhere but
 // the firelight, and a HUD in the same hand-drawn palette as the world.
 
-import { CRAFT, DAY_LENGTH, DAYLIGHT, DAYS_TO_WIN, PALETTE, VIEW, WORLD } from './config.js';
+import { CRAFT, DAY_LENGTH, DAYLIGHT, DAYS_TO_WIN, PALETTE, VIEW, WOLF, WORLD } from './config.js';
 import { clamp, dist } from './random.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN, daylight, dayTime, isNight } from './world.js';
 
@@ -366,7 +366,7 @@ function drawHUD(ctx, world) {
   const t = dayTime(world);
   // Top bar.
   ctx.fillStyle = PALETTE.panel;
-  roundRect(ctx, 12, 10, 300, 64, 10);
+  roundRect(ctx, 12, 10, 300, 92, 10);
   ctx.fill();
   ctx.strokeStyle = PALETTE.panelEdge;
   ctx.stroke();
@@ -394,6 +394,13 @@ function drawHUD(ctx, world) {
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '12px system-ui, sans-serif';
   ctx.fillText(isNight(world) ? 'Night — wolves hunt' : world.raining ? 'Rain — stay warm' : 'Daylight — gather', 26, 62);
+  // Forecast the night, on its own line under the daylight note: the
+  // coming dark is a decision the player makes now.
+  if (!isNight(world)) {
+    const tonight = WOLF.spawnAtNight(world.day);
+    ctx.fillStyle = tonight > 1 ? '#ffb347' : PALETTE.muted;
+    ctx.fillText(`Tonight: ${tonight} ${tonight === 1 ? 'wolf' : 'wolves'}`, 26, 88);
+  }
   // Needs, top right.
   const bx0 = VIEW.width - 262;
   ctx.fillStyle = PALETTE.panel;
@@ -552,6 +559,15 @@ export function drawFrame(ctx, world, t) {
   for (const fire of world.campfires) drawFire(ctx, fire, cam);
   for (const wolf of world.wolves) drawWolf(ctx, wolf, cam, t);
   drawPlayer(ctx, world, cam, t);
+  // Floating pickup texts: the game's own feedback for every gather.
+  ctx.textAlign = 'center';
+  ctx.font = '700 15px system-ui, sans-serif';
+  for (const f of world.floaters) {
+    ctx.globalAlpha = Math.min(1, f.t);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x - cam.x, f.y - cam.y);
+  }
+  ctx.globalAlpha = 1;
   drawLighting(ctx, world, cam, t);
   drawWeather(ctx, world, t);
   if (world.screen === SCREEN_PLAY) {

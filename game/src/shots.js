@@ -186,5 +186,10 @@ export function stageShot(name, world) {
   // day: a bright morning, wood in hand, a tree coming down.
   const pilot = makePilot({ wood: 5, stone: 0, berry: 2, herb: 0, fish: 0, crafts: [] });
   runFor(world, pilot, 34);
+  // One last gather right before the shutter, so the "+1 wood" pickup
+  // text is fresh in the cover shot.
+  const before = world.gathered;
+  const finisher = makePilot({ wood: 99, stone: 0, berry: 0, herb: 0, fish: 0, crafts: [] });
+  runUntil(world, finisher, (w) => w.gathered > before, 6);
   return { screen: SCREEN_PLAY };
 }
